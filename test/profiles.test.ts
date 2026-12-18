@@ -131,6 +131,27 @@ describe("installKouadmProfile", () => {
 		).rejects.toThrow(/several profiles/);
 	});
 
+	it("refuses a profile file that is a link", async () => {
+		const src = path.join(home, "src");
+		await fs.mkdir(path.join(src, "admin"), { recursive: true });
+		for (const [file, text] of Object.entries(files))
+			await fs.writeFile(path.join(src, "admin", file), text);
+		await fs.writeFile(path.join(home, "elsewhere"), "SECRET\n");
+		await fs.rm(path.join(src, "admin", "client.pem"));
+		await fs.symlink(
+			path.join(home, "elsewhere"),
+			path.join(src, "admin", "client.pem"),
+		);
+		execFileSync("tar", ["-C", src, "-czf", path.join(home, "p.tgz"), "."]);
+		const encoded = (await fs.readFile(path.join(home, "p.tgz"))).toString(
+			"base64",
+		);
+
+		await expect(
+			installKouadmProfile(path.join(home, "a"), "ci", encoded),
+		).rejects.toThrow(/client.pem is not a regular file/);
+	});
+
 	it("refuses an archive missing a file, naming the files it needs", async () => {
 		const { "ca.pem": _, ...partial } = files;
 		await expect(

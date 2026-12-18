@@ -25,7 +25,6 @@ interface GoRelease {
 
 let ready: Promise<void> | undefined;
 
-/** Runs go outside the caller's module and workspace, finding or downloading Go on first use. */
 export async function go(
 	args: string[],
 	options: RunOptions = {},

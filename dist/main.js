@@ -29643,6 +29643,11 @@ async function installKouadmProfile(home, name, encoded) {
     const source = await profileFolder(
       await extractTar(file, path7.join(work, "x"))
     );
+    for (const name2 of KOUADM_FILES) {
+      if (!(await fs5.lstat(path7.join(source, name2))).isFile()) {
+        throw new Error(`kouadm-profile: ${name2} is not a regular file`);
+      }
+    }
     for (const line of pemSecretLines(
       await fs5.readFile(path7.join(source, "client.key"), "utf8")
     )) {
@@ -70489,6 +70494,11 @@ function parseModuleVersion(json) {
   const version3 = JSON.parse(json).Version;
   if (typeof version3 !== "string" || version3 === "") {
     throw new Error(`no version for ${CLI_MODULE} in ${json.slice(0, 200)}`);
+  }
+  if (!VERSION.test(version3) || !version3.startsWith("v")) {
+    throw new Error(
+      `${CLI_MODULE} has no valid version in ${json.slice(0, 200)}`
+    );
   }
   return version3;
 }

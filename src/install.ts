@@ -4,6 +4,7 @@ import * as cache from "@actions/cache";
 import * as core from "@actions/core";
 import * as tc from "@actions/tool-cache";
 import { go } from "./go.js";
+import { VERSION } from "./inputs.js";
 import { allExist, errorMessage, http, tempDir } from "./run.js";
 
 // Not the repo root: the repo splits into cli, client and core modules.
@@ -49,6 +50,12 @@ export function parseModuleVersion(json: string): string {
 	if (typeof version !== "string" || version === "") {
 		throw new Error(`no version for ${CLI_MODULE} in ${json.slice(0, 200)}`);
 	}
+	// It ends up in paths the action deletes, so a bad proxy answer must not reach them.
+	if (!VERSION.test(version) || !version.startsWith("v")) {
+		throw new Error(
+			`${CLI_MODULE} has no valid version in ${json.slice(0, 200)}`,
+		);
+	}
 	return version;
 }
 
@@ -60,7 +67,6 @@ export function cacheKey(
 	return `${TOOL_CACHE_NAME}-${platform}-${arch}-${version}`;
 }
 
-/** Puts kourou and kouadm at version on PATH, and says whether they came from a cache. */
 export async function install(
 	version: string,
 	useCache: boolean,

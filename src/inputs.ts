@@ -18,13 +18,13 @@ export interface Inputs {
 	start: StartMode;
 	install: StartInputs;
 	kourou?: KourouProfileInputs;
-	/** Base64 of a gzipped tar of one kouadm profile folder. */
 	kouadmProfile?: string;
 }
 
 type InputReader = (name: string) => string;
 
-const VERSION = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+export const VERSION =
+	/^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 export function readInputs(read: InputReader): Inputs {

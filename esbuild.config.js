@@ -1,7 +1,5 @@
 import { build } from "esbuild";
 
-// Bundle each entry point into one ESM file under dist/, which is committed:
-// the runner runs dist/main.js and dist/post.js without installing anything.
 await build({
 	entryPoints: { main: "src/main.ts", post: "src/post.ts" },
 	outdir: "dist",
