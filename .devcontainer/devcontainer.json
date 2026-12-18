@@ -1,0 +1,7 @@
+{
+	"name": "Kourou Actions Setup Devcontainers",
+	"image": "ghcr.io/neblens/devcontainers/node:26",
+	"workspaceFolder": "/workspaces/kourou-action-setup",
+	"workspaceMount": "source=${localWorkspaceFolder},target=${containerWorkspaceFolder},type=bind",
+	"postCreateCommand": "bash .devcontainer/post-create.sh"
+}

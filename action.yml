@@ -1,0 +1,69 @@
+name: Set up Kourou
+description: Install the kourou and kouadm CLIs and start a Kourou install on the runner, or connect them to an existing one
+author: Neblens
+branding:
+  icon: box
+  color: blue
+
+inputs:
+  version:
+    description: The Kourou release for the CLIs and, when one starts, the containers. Such as v0.1.0-rc.7, or latest.
+    default: latest
+  start:
+    description: >-
+      Start a Kourou install on the runner with Docker Compose. auto starts one when the runner has Docker
+      (Linux) and no kourou-url or kouadm-profile is set; true fails without Docker; false only installs the CLIs.
+    default: auto
+  kourou-url:
+    description: The services API URL of an existing install, with kourou-key. Connects instead of starting one.
+  kourou-key:
+    description: A service account key for kourou-url. Pass it from a secret.
+  kouadm-profile:
+    description: >-
+      An operator's kouadm profile for an existing install, from a secret, made with
+      tar -C <kouadm home> -cz <profile> | base64. Connects instead of starting one.
+  organization:
+    description: The organization a started install uses, created unless it exists.
+    default: ci
+  service-account:
+    description: The service account created in a started install.
+    default: ci
+  devices-url:
+    description: The public URL devices download builds from in a started install.
+    default: http://localhost:3101
+  profile:
+    description: The name of the profile written for each CLI and made the default.
+    default: ci
+  cache:
+    description: Cache the built CLIs in the Actions cache, keyed on version, OS and architecture.
+    default: "true"
+
+outputs:
+  version:
+    description: The exact version installed, such as v0.1.0-rc.7.
+  cache-hit:
+    description: Whether the CLIs came from a cache rather than go install.
+  kourou-url:
+    description: The services API URL the kourou profile reaches, also exported as KOUROU_URL.
+  kourou-key:
+    description: For a started install, the service account key, also exported as KOUROU_API_KEY and masked in logs.
+  admin-url:
+    description: The admin API URL the kouadm profile reaches.
+  devices-url:
+    description: For a started install, the devices API URL.
+  organization-id:
+    description: For a started install, the organization's ID.
+  service-account-id:
+    description: For a started install, the service account's ID.
+  kourou-home:
+    description: The folder holding the kourou profile, also exported as KOUROU_HOME.
+  kouadm-home:
+    description: The folder holding the kouadm profile, also exported as KOUADM_HOME.
+  compose-project:
+    description: For a started install, the Compose project folder, for docker compose --project-directory.
+
+runs:
+  using: node24
+  main: dist/main.js
+  post: dist/post.js
+  post-if: always()

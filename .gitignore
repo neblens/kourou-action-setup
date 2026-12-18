@@ -1,0 +1,24 @@
+# Dependencies and test output
+node_modules/
+coverage/
+*.tsbuildinfo
+
+# dist/ is NOT ignored: the runner executes the committed bundle.
+
+# Logs
+npm-debug.log*
+*.log
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local test data, models, profiles, keys and certificates
+local/
+
+# Secrets that should never be committed, wherever they end up
+.env
+*.key
+*.pem

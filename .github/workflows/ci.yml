@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx biome ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check dist/ is up to date
+        run: |
+          if [ -n "$(git status --porcelain dist)" ]; then
+            echo "::error::dist/ differs from the build: run npm run build and commit dist/"
+            git diff --stat dist
+            exit 1
+          fi
+
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: kourou
+        uses: ./
+        with:
+          start: false
+      - shell: bash
+        run: |
+          kourou --version
+          kouadm --version
+          test -n "${{ steps.kourou.outputs.version }}"
+
+  install-without-go:
+    runs-on: ubuntu-latest
+    container: node:24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+      - run: |
+          if command -v go; then echo "::error::this job must run without Go"; exit 1; fi
+          kourou --version
+
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: kourou
+        uses: ./
+      - name: Use the install through both CLIs
+        run: |
+          kourou storage
+          kourou models list
+          test "$(kouadm --json organizations list | jq -r '.[] | select(.name == "ci") | .id')" = "${{ steps.kourou.outputs.organization-id }}"
+      - name: Reach the services API through the exported variables
+        run: |
+          test "$KOUROU_URL" = http://localhost:3100
+          test -n "$KOUROU_API_KEY"

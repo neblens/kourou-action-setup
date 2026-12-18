@@ -1,0 +1,34 @@
+{
+	"name": "kourou-action-setup",
+	"version": "0.1.0",
+	"private": true,
+	"description": "GitHub Action that installs the Kourou CLIs, configures their profiles and can start a Kourou install with Docker Compose",
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"build": "node esbuild.config.js",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"all": "npm run lint && npm run typecheck && npm test && npm run build",
+		"prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+		"lint": "biome check",
+		"format": "biome check --write"
+	},
+	"dependencies": {
+		"@actions/cache": "^6.3.0",
+		"@actions/core": "^3.0.1",
+		"@actions/exec": "^3.0.0",
+		"@actions/http-client": "^4.0.1",
+		"@actions/tool-cache": "^4.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"@types/node": "^26.6.12",
+		"esbuild": "^0.28.2",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2"
+	}
+}

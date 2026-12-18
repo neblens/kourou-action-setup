@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+set -ef
+IFS='
+'
+
+files=$(git diff --cached --name-only --diff-filter=ACMR | grep -v '^dist/' | grep -E '\.([cm]?[jt]sx?|jsonc?|css|html?|md)$' || true)
+if [ -n "$files" ]; then
+	unstaged=$(git diff --name-only -- $files)
+	if [ -n "$unstaged" ]; then
+		echo "pre-commit: stage or stash the unstaged changes of these files first, so fixes never stage them:" >&2
+		echo "$unstaged" >&2
+		exit 1
+	fi
+	npx --no-install biome check --write --no-errors-on-unmatched $files
+	git add -- $files
+fi
+
+build_inputs="src package.json package-lock.json esbuild.config.js tsconfig.json"
+if ! git diff --cached --quiet -- $build_inputs; then
+	# dist/ is built from the working tree, so it must match what is committed.
+	pending=$(git diff --name-only -- $build_inputs; git ls-files --others --exclude-standard -- src)
+	if [ -n "$pending" ]; then
+		echo "pre-commit: stage or stash these first, so dist/ is built from what you commit:" >&2
+		echo "$pending" >&2
+		exit 1
+	fi
+	echo "pre-commit: rebuilding dist/"
+	npm run build --silent
+	git add dist
+fi
