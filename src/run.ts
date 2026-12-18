@@ -45,7 +45,6 @@ export async function run(
 	return result.stdout;
 }
 
-/** Calls fn until it resolves, or rethrows its last error once the deadline (epoch ms) has passed. */
 export async function retry<T>(
 	what: string,
 	fn: () => Promise<T>,

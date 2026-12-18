@@ -20,7 +20,6 @@ interface Homes {
 	kouadm: string;
 }
 
-/** Why this runner cannot start an install, or undefined when it can. */
 export async function whyNoDocker(): Promise<string | undefined> {
 	if (process.platform !== "linux")
 		return "GitHub only offers Docker on Linux runners";
@@ -127,7 +126,6 @@ export async function startInstall(
 				await kouadm(["--json", "organizations", "create", start.organization]),
 			);
 
-		// stdout holds the key: keep it out of the log.
 		const account = parseJson<{ id: string; key: string }>(
 			await kouadm(
 				["--json", "service-accounts", "create", org.id, start.serviceAccount],

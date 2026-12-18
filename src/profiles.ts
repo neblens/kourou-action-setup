@@ -20,7 +20,6 @@ async function makeHome(home: string): Promise<void> {
 	await fs.chmod(home, 0o700);
 }
 
-/** Adds the profile, the key going in on stdin, and makes it the default. The caller masks the key. */
 export async function addKourouProfile(
 	home: string,
 	name: string,
@@ -49,6 +48,12 @@ export async function installKouadmProfile(
 		const source = await profileFolder(
 			await tc.extractTar(file, path.join(work, "x")),
 		);
+		// copyFile follows links, which would copy in a file from elsewhere on the runner.
+		for (const name of KOUADM_FILES) {
+			if (!(await fs.lstat(path.join(source, name))).isFile()) {
+				throw new Error(`kouadm-profile: ${name} is not a regular file`);
+			}
+		}
 		for (const line of pemSecretLines(
 			await fs.readFile(path.join(source, "client.key"), "utf8"),
 		)) {
@@ -70,7 +75,6 @@ export async function installKouadmProfile(
 	}
 }
 
-/** The archive's root, or its one folder, holding the four profile files. */
 async function profileFolder(root: string): Promise<string> {
 	if (await allExist(root, KOUADM_FILES)) return root;
 	const profiles: string[] = [];

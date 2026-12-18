@@ -25,7 +25,6 @@ interface GoRelease {
 
 let ready: Promise<void> | undefined;
 
-/** Runs go outside the caller's module and workspace, finding or downloading Go on first use. */
 export async function go(
 	args: string[],
 	options: RunOptions = {},
@@ -53,12 +52,9 @@ export function goPlatform(
 	platform: string = process.platform,
 	arch: string = process.arch,
 ): { os: string; arch: string } {
-	const goOs = (
-		{ linux: "linux", darwin: "darwin", win32: "windows" } as Record<
-			string,
-			string
-		>
-	)[platform];
+	const goOs = ({ linux: "linux", darwin: "darwin" } as Record<string, string>)[
+		platform
+	];
 	const goArch = ({ x64: "amd64", arm64: "arm64" } as Record<string, string>)[
 		arch
 	];
@@ -115,8 +111,6 @@ async function downloadGo(): Promise<string> {
 		);
 	}
 
-	const extracted = file.filename.endsWith(".zip")
-		? await tc.extractZip(archive)
-		: await tc.extractTar(archive);
+	const extracted = await tc.extractTar(archive);
 	return tc.cacheDir(path.join(extracted, "go"), "go", version);
 }

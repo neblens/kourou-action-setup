@@ -96,11 +96,9 @@ describe("installKouadmProfile", () => {
 		expect(await fs.readFile(path.join(dir, "client.key"), "utf8")).toBe(
 			`${KEY}\n`,
 		);
-		if (process.platform !== "win32") {
-			expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
-			for (const file of KOUADM_FILES) {
-				expect((await fs.stat(path.join(dir, file))).mode & 0o777).toBe(0o600);
-			}
+		expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
+		for (const file of KOUADM_FILES) {
+			expect((await fs.stat(path.join(dir, file))).mode & 0o777).toBe(0o600);
 		}
 		expect(core.setSecret).toHaveBeenCalledWith("MHcCAQEEIDk2YwAbCdEf");
 		expect(run).toHaveBeenCalledWith("kouadm", [
@@ -129,6 +127,27 @@ describe("installKouadmProfile", () => {
 				await archive({ one: files, two: files }),
 			),
 		).rejects.toThrow(/several profiles/);
+	});
+
+	it("refuses a profile file that is a link", async () => {
+		const src = path.join(home, "src");
+		await fs.mkdir(path.join(src, "admin"), { recursive: true });
+		for (const [file, text] of Object.entries(files))
+			await fs.writeFile(path.join(src, "admin", file), text);
+		await fs.writeFile(path.join(home, "elsewhere"), "SECRET\n");
+		await fs.rm(path.join(src, "admin", "client.pem"));
+		await fs.symlink(
+			path.join(home, "elsewhere"),
+			path.join(src, "admin", "client.pem"),
+		);
+		execFileSync("tar", ["-C", src, "-czf", path.join(home, "p.tgz"), "."]);
+		const encoded = (await fs.readFile(path.join(home, "p.tgz"))).toString(
+			"base64",
+		);
+
+		await expect(
+			installKouadmProfile(path.join(home, "a"), "ci", encoded),
+		).rejects.toThrow(/client.pem is not a regular file/);
 	});
 
 	it("refuses an archive missing a file, naming the files it needs", async () => {

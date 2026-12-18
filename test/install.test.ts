@@ -13,6 +13,15 @@ describe("parseModuleVersion", () => {
 	it("refuses output without a version", () => {
 		expect(() => parseModuleVersion('{"Path": "x"}')).toThrow(/no version/);
 	});
+
+	it.each(["../../x", "v1.2.3/../..", "1.2.3", "latest"])(
+		"refuses the version %s",
+		(version) => {
+			expect(() =>
+				parseModuleVersion(JSON.stringify({ Version: version })),
+			).toThrow(/no valid version/);
+		},
+	);
 });
 
 describe("moduleProxy", () => {

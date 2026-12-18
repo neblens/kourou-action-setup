@@ -7,7 +7,6 @@ async function post(): Promise<void> {
 	if (project) await stopInstall(project);
 }
 
-// Cleanup must never fail the job: report and carry on.
 post().catch((error: unknown) =>
 	core.warning(`Could not stop the Kourou install: ${errorMessage(error)}`),
 );

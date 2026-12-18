@@ -29363,77 +29363,6 @@ function extractTar(file_1, dest_1) {
     return dest;
   });
 }
-function extractZip(file, dest) {
-  return __awaiter10(this, void 0, void 0, function* () {
-    if (!file) {
-      throw new Error("parameter 'file' is required");
-    }
-    dest = yield _createExtractFolder(dest);
-    if (IS_WINDOWS3) {
-      yield extractZipWin(file, dest);
-    } else {
-      yield extractZipNix(file, dest);
-    }
-    return dest;
-  });
-}
-function extractZipWin(file, dest) {
-  return __awaiter10(this, void 0, void 0, function* () {
-    const escapedFile = file.replace(/'/g, "''").replace(/"|\n|\r/g, "");
-    const escapedDest = dest.replace(/'/g, "''").replace(/"|\n|\r/g, "");
-    const pwshPath = yield which("pwsh", false);
-    if (pwshPath) {
-      const pwshCommand = [
-        `$ErrorActionPreference = 'Stop' ;`,
-        `try { Add-Type -AssemblyName System.IO.Compression.ZipFile } catch { } ;`,
-        `try { [System.IO.Compression.ZipFile]::ExtractToDirectory('${escapedFile}', '${escapedDest}', $true) }`,
-        `catch { if (($_.Exception.GetType().FullName -eq 'System.Management.Automation.MethodException') -or ($_.Exception.GetType().FullName -eq 'System.Management.Automation.RuntimeException') ){ Expand-Archive -LiteralPath '${escapedFile}' -DestinationPath '${escapedDest}' -Force } else { throw $_ } } ;`
-      ].join(" ");
-      const args = [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Unrestricted",
-        "-Command",
-        pwshCommand
-      ];
-      debug(`Using pwsh at path: ${pwshPath}`);
-      yield exec(`"${pwshPath}"`, args);
-    } else {
-      const powershellCommand = [
-        `$ErrorActionPreference = 'Stop' ;`,
-        `try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch { } ;`,
-        `if ((Get-Command -Name Expand-Archive -Module Microsoft.PowerShell.Archive -ErrorAction Ignore)) { Expand-Archive -LiteralPath '${escapedFile}' -DestinationPath '${escapedDest}' -Force }`,
-        `else {[System.IO.Compression.ZipFile]::ExtractToDirectory('${escapedFile}', '${escapedDest}', $true) }`
-      ].join(" ");
-      const args = [
-        "-NoLogo",
-        "-Sta",
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Unrestricted",
-        "-Command",
-        powershellCommand
-      ];
-      const powershellPath = yield which("powershell", true);
-      debug(`Using powershell at path: ${powershellPath}`);
-      yield exec(`"${powershellPath}"`, args);
-    }
-  });
-}
-function extractZipNix(file, dest) {
-  return __awaiter10(this, void 0, void 0, function* () {
-    const unzipPath = yield which("unzip", true);
-    const args = [file];
-    if (!isDebug()) {
-      args.unshift("-q");
-    }
-    args.unshift("-o");
-    yield exec(`"${unzipPath}"`, args, { cwd: dest });
-  });
-}
 function cacheDir(sourceDir, tool, version3, arch3) {
   return __awaiter10(this, void 0, void 0, function* () {
     version3 = semver2.clean(version3) || version3;
@@ -29643,6 +29572,11 @@ async function installKouadmProfile(home, name, encoded) {
     const source = await profileFolder(
       await extractTar(file, path7.join(work, "x"))
     );
+    for (const name2 of KOUADM_FILES) {
+      if (!(await fs5.lstat(path7.join(source, name2))).isFile()) {
+        throw new Error(`kouadm-profile: ${name2} is not a regular file`);
+      }
+    }
     for (const line of pemSecretLines(
       await fs5.readFile(path7.join(source, "client.key"), "utf8")
     )) {
@@ -70407,7 +70341,7 @@ function parseGoVersion(out) {
   return match3 ? `${match3[1]}.${match3[2]}.${match3[3] ?? "0"}` : void 0;
 }
 function goPlatform(platform2 = process.platform, arch3 = process.arch) {
-  const goOs = { linux: "linux", darwin: "darwin", win32: "windows" }[platform2];
+  const goOs = { linux: "linux", darwin: "darwin" }[platform2];
   const goArch = { x64: "amd64", arm64: "arm64" }[arch3];
   if (!goOs || !goArch) {
     throw new Error(
@@ -70451,7 +70385,7 @@ async function downloadGo() {
       `${file.filename} does not match the checksum go.dev lists`
     );
   }
-  const extracted = file.filename.endsWith(".zip") ? await extractZip(archive) : await extractTar(archive);
+  const extracted = await extractTar(archive);
   return cacheDir(path17.join(extracted, "go"), "go", version3);
 }
 
@@ -70489,6 +70423,11 @@ function parseModuleVersion(json) {
   const version3 = JSON.parse(json).Version;
   if (typeof version3 !== "string" || version3 === "") {
     throw new Error(`no version for ${CLI_MODULE} in ${json.slice(0, 200)}`);
+  }
+  if (!VERSION.test(version3) || !version3.startsWith("v")) {
+    throw new Error(
+      `${CLI_MODULE} has no valid version in ${json.slice(0, 200)}`
+    );
   }
   return version3;
 }
@@ -70534,12 +70473,8 @@ async function install(version3, useCache) {
   await fs12.rm(bin, { recursive: true, force: true });
   return hit;
 }
-async function hasTools(dir) {
-  const ext2 = process.platform === "win32" ? ".exe" : "";
-  return allExist(
-    dir,
-    TOOLS.map((tool) => tool + ext2)
-  );
+function hasTools(dir) {
+  return allExist(dir, TOOLS);
 }
 
 // src/main.ts
@@ -70554,6 +70489,11 @@ async function shouldStart(inputs) {
   return false;
 }
 async function main() {
+  if (process.platform === "win32") {
+    throw new Error(
+      "Windows runners are not supported: use a Linux or macOS runner"
+    );
+  }
   const inputs = readInputs((name) => getInput(name));
   if (inputs.kourou) setSecret(inputs.kourou.key);
   if (inputs.kouadmProfile) setSecret(inputs.kouadmProfile);
