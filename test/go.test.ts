@@ -13,8 +13,8 @@ describe("parseGoVersion", () => {
 
 describe("goPlatform", () => {
 	it("maps Node names to Go names", () => {
-		expect(goPlatform("win32", "x64")).toEqual({
-			os: "windows",
+		expect(goPlatform("linux", "x64")).toEqual({
+			os: "linux",
 			arch: "amd64",
 		});
 		expect(goPlatform("darwin", "arm64")).toEqual({
@@ -24,8 +24,8 @@ describe("goPlatform", () => {
 	});
 
 	it("refuses a platform Go has no download for", () => {
-		expect(() => goPlatform("aix", "ppc64")).toThrow(
-			/no download for aix\/ppc64/,
+		expect(() => goPlatform("win32", "x64")).toThrow(
+			/no download for win32\/x64/,
 		);
 	});
 });

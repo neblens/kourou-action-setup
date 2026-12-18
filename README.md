@@ -11,9 +11,11 @@ On a Linux runner, this starts a Kourou install with Docker Compose. It creates 
 - `KOUROU_URL` and `KOUROU_API_KEY`, for your tests;
 - the `kourou` and `kouadm` CLIs, with default profiles pointing at the install.
 
-The install is removed when the job ends. The action needs no `setup-go`: it uses the runner's Go if there is one, and downloads Go only when it has to build the CLIs.
+The install is removed when the job ends. Linux and macOS runners are supported, not Windows. The action needs no `setup-go`: it uses the runner's Go if there is one, and downloads Go only when it has to build the CLIs.
 
 ## Usage
+
+If your organization requires actions pinned to a full commit SHA, pin this one too: `neblens/kourou-action-setup@<sha> # v1`.
 
 ### Test against a Kourou install on the runner
 
@@ -70,7 +72,7 @@ Use a dedicated operator, so you can revoke it on its own with `kouadm operators
     start: false
 ```
 
-On macOS and Windows runners, which have no Docker, this is what happens without `start: false`.
+On macOS runners, which have no Docker, this is what happens without `start: false`.
 
 ## Inputs
 
@@ -114,7 +116,7 @@ npm test
 npm run build      # bundles src/ into dist/, which must be committed
 ```
 
-The runner runs `dist/main.js` and `dist/post.js` as they are in the repository, so commit `dist/` with every source change. A pre-commit hook in [`.githooks/`](.githooks/pre-commit) does this for you. It formats and lints the staged files with [Biome](https://biomejs.dev/), then, when the commit touches `src/` or the build config, runs `npm run build` and stages `dist/`. `npm ci` turns the hook on through the `prepare` script. CI fails when `dist/` is out of date. Other CI jobs run the action itself: on Linux, macOS and Windows; in a container without Go; and starting an install.
+The runner runs `dist/main.js` and `dist/post.js` as they are in the repository, so commit `dist/` with every source change. A pre-commit hook in [`.githooks/`](.githooks/pre-commit) does this for you. It formats and lints the staged files with [Biome](https://biomejs.dev/), then, when the commit touches `src/` or the build config, runs `npm run build` and stages `dist/`. `npm ci` turns the hook on through the `prepare` script. CI fails when `dist/` is out of date. Other CI jobs run the action itself: on Linux and macOS; in a container without Go; and starting an install.
 
 `local/` is gitignored: put your own profiles, keys and test data there.
 

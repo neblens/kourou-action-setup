@@ -117,10 +117,6 @@ export async function install(
 	return hit;
 }
 
-async function hasTools(dir: string): Promise<boolean> {
-	const ext = process.platform === "win32" ? ".exe" : "";
-	return allExist(
-		dir,
-		TOOLS.map((tool) => tool + ext),
-	);
+function hasTools(dir: string): Promise<boolean> {
+	return allExist(dir, TOOLS);
 }

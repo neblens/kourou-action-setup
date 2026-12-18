@@ -23,6 +23,11 @@ async function shouldStart(inputs: Inputs): Promise<boolean> {
 }
 
 async function main(): Promise<void> {
+	if (process.platform === "win32") {
+		throw new Error(
+			"Windows runners are not supported: use a Linux or macOS runner",
+		);
+	}
 	const inputs = readInputs((name) => core.getInput(name));
 	if (inputs.kourou) core.setSecret(inputs.kourou.key);
 	if (inputs.kouadmProfile) core.setSecret(inputs.kouadmProfile);

@@ -96,11 +96,9 @@ describe("installKouadmProfile", () => {
 		expect(await fs.readFile(path.join(dir, "client.key"), "utf8")).toBe(
 			`${KEY}\n`,
 		);
-		if (process.platform !== "win32") {
-			expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
-			for (const file of KOUADM_FILES) {
-				expect((await fs.stat(path.join(dir, file))).mode & 0o777).toBe(0o600);
-			}
+		expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
+		for (const file of KOUADM_FILES) {
+			expect((await fs.stat(path.join(dir, file))).mode & 0o777).toBe(0o600);
 		}
 		expect(core.setSecret).toHaveBeenCalledWith("MHcCAQEEIDk2YwAbCdEf");
 		expect(run).toHaveBeenCalledWith("kouadm", [

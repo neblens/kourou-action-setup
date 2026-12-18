@@ -9,7 +9,7 @@ The goal is plug and play: a bare `uses:` with no inputs must work. Every new in
 - `src/main.ts` is the main step and `src/post.ts` the post step, which stops a started install. `inputs.ts`, `go.ts` (finds or downloads Go), `install.ts`, `profiles.ts`, `compose.ts` and `run.ts` hold the rest.
 - `start: auto` (the default) starts an install when Docker Compose is there and no `kourou-url`/`kouadm-profile` is set. A started install exports `KOUROU_URL` and `KOUROU_API_KEY`, the names the Neblens app reads.
 - `dist/` is the esbuild bundle (`npm run build`). It is committed and must be rebuilt with every source change; CI fails otherwise. The `.githooks/pre-commit` hook runs `biome check --write` on staged files (refusing partially staged ones), then rebuilds and stages `dist/` when a commit touches `src/`, the package files, `esbuild.config.js` or `tsconfig.json`. `npm ci`/`npm install` set `core.hooksPath` through the `prepare` script.
-- `test/` holds Vitest unit tests. `.github/workflows/ci.yml` runs them, then the action itself on three OSes, in a container without Go, and starting an install.
+- `test/` holds Vitest unit tests. `.github/workflows/ci.yml` runs them, then the action itself on Linux and macOS, in a container without Go, and starting an install. Windows is not supported: the action fails early there (and `kouadm` does not build on Windows).
 - Biome formats and lints with Kourou's config (`biome.json`: Biome defaults, tabs, double quotes). `npm run format` fixes, `npm run lint` checks.
 - Check a change with `npm run all` (lint, typecheck, test, build).
 
@@ -35,6 +35,7 @@ The goal is plug and play: a bare `uses:` with no inputs must work. Every new in
 
 ## Rules
 
+- Pin every action a workflow uses to its full commit SHA, with the version in a comment: `actions/checkout@<sha> # v7.0.1`. CI requires it.
 - Link the Kourou docs as https://kourou.neblens.com/, never `next.kourou.neblens.com`.
 - Don't add comments to code unless they're necessary: explain a non-obvious why, never restate what the code does. Once a change is done, go back over it and remove comments that aren't needed.
 - The action must never log keys, certificates or private keys. Pass secrets on stdin or in files, never as command arguments, since `@actions/exec` logs command lines. Call `core.setSecret` where each secret enters the action; for a PEM key, mask each line (`pemSecretLines`), since the runner matches masks within a line.

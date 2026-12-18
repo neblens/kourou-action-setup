@@ -12,13 +12,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npx biome ci
       - run: npm run typecheck
       - run: npm test
@@ -31,45 +34,70 @@ jobs:
             exit 1
           fi
 
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit the workflows with zizmor
+        run: pipx run zizmor==1.33.1 --format=github .
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   install:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: kourou
-        uses: ./
+        uses: $/
         with:
           start: false
       - shell: bash
         run: |
           kourou --version
           kouadm --version
-          test -n "${{ steps.kourou.outputs.version }}"
+          test -n "$VERSION"
+        env:
+          VERSION: ${{ steps.kourou.outputs.version }}
 
   install-without-go:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     container: node:24
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/
       - run: |
           if command -v go; then echo "::error::this job must run without Go"; exit 1; fi
           kourou --version
 
   start:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: kourou
-        uses: ./
+        uses: $/
       - name: Use the install through both CLIs
         run: |
           kourou storage
           kourou models list
-          test "$(kouadm --json organizations list | jq -r '.[] | select(.name == "ci") | .id')" = "${{ steps.kourou.outputs.organization-id }}"
+          test "$(kouadm --json organizations list | jq -r '.[] | select(.name == "ci") | .id')" = "$ORGANIZATION_ID"
+        env:
+          ORGANIZATION_ID: ${{ steps.kourou.outputs.organization-id }}
       - name: Reach the services API through the exported variables
         run: |
           test "$KOUROU_URL" = http://localhost:3100
